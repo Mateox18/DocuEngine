@@ -24,3 +24,6 @@ ENV/
 # OS metadata
 .DS_Store
 Thumbs.db
+
+# Documentacion local
+/docs/
