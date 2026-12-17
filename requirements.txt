@@ -66,6 +66,12 @@ sentence-transformers==5.7.0
 accelerate==1.14.0
 bitsandbytes==0.50.0
 
+# --- API (api/main.py) ---
+# fastapi define los endpoints; uvicorn es el servidor que los atiende:
+#   uvicorn api.main:app --reload
+fastapi>=0.168,<1
+uvicorn>=0.58,<1
+
 # faiss-cpu: corre en cualquier maquina (Mac sin CUDA incluida). El indice
 # Flat que usa el reto no necesita GPU para el volumen esperado del corpus.
 faiss-cpu==1.15.0

@@ -1,4 +1,7 @@
-"""Cada chunk guarda la pagina donde empieza su texto, no la de su seccion."""
+"""Cada chunk guarda la pagina y el tipo del bloque donde empieza su texto.
+
+Antes los tomaba del primer bloque de la seccion, el mismo para todos sus chunks.
+"""
 
 from __future__ import annotations
 
@@ -67,6 +70,24 @@ def test_los_pedazos_de_una_oracion_gigante_conservan_su_pagina():
 
     assert [len(c.texto.split()) for c in chunks] == [2, 10, 10, 5]
     assert [c.pagina for c in chunks] == [8, 9, 9, 9]
+
+
+def test_cada_chunk_toma_el_tipo_del_bloque_de_su_primera_oracion():
+    """Una seccion que empieza con un parrafo y sigue con una lista."""
+    lista = Block(
+        tipo="list_item",
+        texto="Hervir el agua antes de beberla.",
+        ancla={"pagina": 4},
+        seccion_path=SECCION,
+    )
+    doc = documento(
+        parrafo("El agua hierve a 100 grados. A esa temperatura se evapora.", 3), lista
+    )
+
+    chunks = fragmentar_documento(doc, lim=10, over=0)
+
+    assert [c.tipo_bloque_origen for c in chunks] == ["paragraph", "paragraph", "list_item"]
+    assert [c.pagina for c in chunks] == [3, 3, 4]
 
 
 def test_sin_pagina_en_el_ancla_el_chunk_queda_sin_pagina():

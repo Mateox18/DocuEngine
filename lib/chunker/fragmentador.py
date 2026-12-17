@@ -51,7 +51,7 @@ def oracionador(block: Block) -> list[str]:
 
         return seg.segment(text)
 
-def agrupador(ora: list[tuple], lim: int, over: int ) -> list[list[tuple]]:
+def agrupador(ora: list[tuple(Block, str)], lim: int, over: int ) -> list[list[tuple]]:
     """Agrupa oraciones en bloques de como maximo `lim` palabras.
 
     `over` es cuantas oraciones del grupo anterior se repiten al inicio del
@@ -65,7 +65,7 @@ def agrupador(ora: list[tuple], lim: int, over: int ) -> list[list[tuple]]:
     act = []
     pal = 0
 
-    for pag, sen in ora:
+    for blo, sen in ora:
         cant = len(sen.split())
 
         # Una oración OCR sin puntuación puede superar el límite completo.
@@ -76,7 +76,7 @@ def agrupador(ora: list[tuple], lim: int, over: int ) -> list[list[tuple]]:
                 grup.append(act)
                 act = []
                 pal = 0
-            grup.extend([[(pag, _parte)] for _parte in _partir_por_palabras(sen, lim)])
+            grup.extend([[(blo, _parte)] for _parte in _partir_por_palabras(sen, lim)])
             continue
 
         if act and cant + pal > lim:
@@ -85,8 +85,8 @@ def agrupador(ora: list[tuple], lim: int, over: int ) -> list[list[tuple]]:
                 act = []
             else:
                 act = act[-over:]
-            pal = sum(len(o.split()) for _pag ,o in act)
-        act.append((pag, sen))
+            pal = sum(len(o.split()) for _blo ,o in act)
+        act.append((blo, sen))
         pal += cant
 
 
@@ -143,10 +143,10 @@ def fragmentar_documento(doc: ParsedDocument, lim: int, over: int, id_inicial: i
         ora = []
         for blo in grup:
             for orac in oracionador(blo):
-                temp = (blo.ancla.get("pagina"), orac)
+                temp = (blo, orac)
                 ora.append(temp)
         for part in agrupador(ora, lim, over):
-            unasola = " ".join(o.strip() for _pag, o in part)
+            unasola = " ".join(o.strip() for _blo, o in part)
 
             chunks.append(
                 Chunk(
@@ -156,8 +156,8 @@ def fragmentar_documento(doc: ParsedDocument, lim: int, over: int, id_inicial: i
                     texto = unasola,
                     fuente = doc.fuente,
                     seccion_path = grup[0].seccion_path,
-                    pagina = part[0][0],
-                    tipo_bloque_origen = grup[0].tipo,
+                    pagina = part[0][0].ancla.get("pagina"),
+                    tipo_bloque_origen = part[0][0].tipo,
                     formato = doc.formato,
                     chunk_id = f"{doc.doc_id}-chunk-{indice:04d}",
                     num_tokens = len(TOKENIZER.tokenize(unasola))

@@ -1,16 +1,16 @@
 # Flujo de ingesta
 
-La carpeta `parser` transforma los archivos de `../../docs` en objetos
+La carpeta `parser` transforma los archivos del corpus en objetos
 `ParsedDocument`. El flujo actual es:
 
 ```text
-DOCS_PATH (.env)
+raíz del corpus
     ↓
 recorrer_archivos()
     ↓
-inferir_fenomeno()
-    ↓
 detectar_parser()
+    ↓
+asignar doc_id (DOC-00001, DOC-00002, ...)
     ↓
 parser.parse_seguro()
     ↓
@@ -19,16 +19,13 @@ cleaning.pipeline.limpiar_documento()
 (documento, error)
 ```
 
-## Configuración
+## Entrada
 
-`../../.env` debe definir la raíz del corpus:
+La raíz del corpus se pasa como argumento: `procesar_todo(raiz)`. El módulo no
+procesa nada al importarse.
 
-```env
-DOCS_PATH=C:\ruta\al\repositorio\docs
-```
-
-`main.py` carga esta variable con `python-dotenv`. El módulo no procesa el
-corpus al importarse; hay que llamar a `procesar_todo(raiz)`.
+Desde el pipeline completo, la raíz llega con la opción `--corpus` del
+`main.py` de la raíz del repositorio (por defecto `./docs`).
 
 ## Recorrido
 
@@ -36,27 +33,21 @@ corpus al importarse; hay que llamar a `procesar_todo(raiz)`.
 Ordena los subdirectorios y archivos en cada nivel, por lo que el recorrido es
 reproducible sin cargar todas las rutas en memoria.
 
-## Fenómeno e identificador
+## Identificador
 
-El fenómeno se infiere desde la primera carpeta relativa a `../../docs`:
-
-| Carpeta | Fenómeno |
-|---|---:|
-| `F1_IA_y_Capacidades_Estrategicas` | 1 |
-| `F2_Seguridad_Entorno_Espacial` | 2 |
-| `F3_Dinamicas_Territoriales` | 3 |
-
-Los IDs se asignan por fenómeno en el orden del recorrido:
+Los IDs se asignan con un único contador para todo el corpus, en el orden del
+recorrido:
 
 ```text
-DOC-1-00001
-DOC-1-00002
-DOC-2-00001
+DOC-00001
+DOC-00002
+DOC-00003
 ```
 
 El contador aumenta cuando el archivo tiene un parser, incluso si su parseo
 termina en error. Esto mantiene un identificador único para cada intento de
-ingesta y evita reutilizar IDs dentro de una ejecución.
+ingesta y evita reutilizar IDs dentro de una ejecución. Los archivos sin parser
+no consumen ID.
 
 ## Selección y errores
 
@@ -65,7 +56,7 @@ consulta y devuelve una instancia del primer parser compatible. Una extensión
 desconocida devuelve `None` y se omite.
 
 `parse_seguro()` convierte fallos del parser en `ErrorParseo`; un archivo con
-error no detiene el lote. La limpieza tiene el mismo aislamiento en `main.py`:
+error no detiene el lote. La limpieza tiene el mismo aislamiento en `lib/parser/main.py`:
 si `limpiar_documento()` falla, se genera otro `ErrorParseo` y se continúa.
 
 ## Limpieza
@@ -83,6 +74,10 @@ no forma parte de `procesar_todo()`.
 (documentos_procesados, errores)
 ```
 
+Si se le pasa `errores_salida`, además escribe los errores en ese archivo, un
+JSON por línea. Si el corpus no produce ningún documento válido, lanza
+`RuntimeError`.
+
 Los `ParsedDocument` no necesitan serializarse a JSON para continuar: se pasan
 directamente en memoria a la siguiente etapa, el `chunker`:
 
@@ -94,5 +89,5 @@ chunker
 chunks
 ```
 
-Los errores sí deben persistirse, por ejemplo en `errores_parseo.jsonl`, para
+Los errores sí se persisten (por defecto en `errores_parseo.jsonl`) para
 conservar los archivos omitidos o fallidos y poder revisarlos después.
