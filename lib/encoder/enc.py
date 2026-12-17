@@ -8,7 +8,7 @@ import faiss
 faiss.omp_set_num_threads(1)                  # sin esto, search() revienta despues de usar torch
 import json
 from pathlib import Path
-#TODO implementar bi encoder y considerar implementacion de grafo de conocimiento
+#TODO implementar cross encoder y considerar implementacion de grafo de conocimiento
 def validar_ids(chunks: list[Chunk]) -> None:
     """Falla si hay id_ repetidos en el lote.
 
@@ -29,9 +29,13 @@ def validar_ids(chunks: list[Chunk]) -> None:
 
     if len(duplicados) > 0:
         raise ValueError(f"Se encontraron IDs duplicados: {duplicados}")
-#TODO optimizar generacion de batches, evitar batches con chunks de tamanio dispar
-def generar_batches(chunks: list[Chunk], salto) -> list[list[Chunk]]:
-    """Parte la lista de chunks en grupos de `salto` elementos.
+
+
+def generar_batches(chunks: list[Chunk], max_casillas: int) -> list[list[Chunk]]:
+    """Parte la lista de chunks respetando un maximo de casillas.
+    
+    La cantidad de casillas es igual a chunks por batch * tokens del chunk mas largo.
+    Si llega un chunk que ya pasa el limite, entra en un batch solo.
 
     Se hace a mano en vez de delegarlo al batch_size de sentence-transformers
     porque vectorizar() necesita controlar cada grupo por separado para poder
@@ -45,9 +49,26 @@ def generar_batches(chunks: list[Chunk], salto) -> list[list[Chunk]]:
         key=lambda chunk: (chunk.num_tokens, chunk.id_),
     )
     batches = []
-    for num in range(0, len(ordenados), salto):
-        batches.append(ordenados[num:num+salto])
+    batch = []
+
+    for chunk in ordenados:
+        if chunk.num_tokens * (len(batch) + 1) <= max_casillas:
+            batch.append(chunk)
+        else:
+            if len(batch) == 0:
+                batch.append(chunk)
+                batches.append(batch)
+                batch = []
+            else:
+                batches.append(batch)
+                batch = []
+                batch.append(chunk)
+
+    if len(batch) != 0:
+        batches.append(batch)
+
     return batches
+    
 
 def vectorizar (batch: list[Chunk], model):
     """Vectoriza un batch y devuelve (exitosos, fallidos).
@@ -70,7 +91,7 @@ def vectorizar (batch: list[Chunk], model):
         textos.append(chunk.texto)
 
     try:
-        vectores = model.encode(textos)
+        vectores = model.encode(textos, batch_size=len(textos))
 
         for chunk, vector in zip(batch, vectores):
             buenos.append((chunk, vector))
@@ -159,7 +180,7 @@ def _truncar_lineas(ruta: Path, lineas: int) -> None:
 
 
 def armar_indice(
-    chunks, model, dim, salto, ruta_indice, ruta_metadata,
+    chunks, model, dim, max_casillas, ruta_indice, ruta_metadata,
     reanudar: bool = True, checkpoint_cada: int = 100,
 ):
     """Construye el indice completo y lo persiste. Devuelve los chunks fallidos.
@@ -179,7 +200,7 @@ def armar_indice(
 
     validar_ids(chunks)
 
-    batches = generar_batches(chunks, salto)
+    batches = generar_batches(chunks, max_casillas)
     inicio_batch = 0
     metadata_lines = 0
 

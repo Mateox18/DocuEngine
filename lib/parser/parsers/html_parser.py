@@ -160,12 +160,7 @@ class HtmlParser(BaseParser):
 
         doc.meta_extra["extractores"] = traza
         if mejor is None or mejor.utiles < MIN_CARACTERES_UTILES:
-            # TENSION CONOCIDA: TextParser trata "vacio" como dato y no lanza,
-            # porque la evaluacion empareja por `fuente`. Aqui lanzamos porque
-            # indexar 40 caracteres de menu de navegacion contamina el indice.
-            # Consecuencia: selector.py DEBE emitir un ParsedDocument
-            # placeholder para todo archivo con ErrorParseo, o perdemos
-            # cobertura de `fuente`.  TODO(selector): etapa 3.
+            # Se lanza en vez de devolver un documento vacío: indexar 40 caracteres de menú de navegación contamina el índice.
             obtenidos = mejor.utiles if mejor else 0
             raise ParserError(
                 f"contenido util insuficiente ({obtenidos} < {MIN_CARACTERES_UTILES} "

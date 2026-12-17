@@ -32,8 +32,8 @@ class EncoderDePasajes:
         self.modelo = modelo
         self.prefijo = prefijo
 
-    def encode(self, textos: list[str]):
-        return self.modelo.encode([self.prefijo + texto for texto in textos])
+    def encode(self, textos: list[str], batch_size: int = 32):
+        return self.modelo.encode([self.prefijo + texto for texto in textos], batch_size=batch_size)
 
 
 def persistir_fallos_indexacion(fallos: list, ruta: Path) -> None:
@@ -57,7 +57,7 @@ def construir_base(
     encoder_nombre: str,
     palabras: int,
     solapamiento: int,
-    batch_size: int,
+    max_casillas: int,
 ) -> tuple[int, int]:
 
     """Ejecuta todas las etapas y devuelve (documentos, chunks)."""
@@ -93,7 +93,7 @@ def construir_base(
         chunks,
         modelo,
         config.dim,
-        batch_size,
+        max_casillas,
         carpeta / "index.faiss",
         carpeta / "metadata.jsonl",
     )
@@ -115,7 +115,7 @@ def construir_parser() -> argparse.ArgumentParser:
     parser.add_argument("--encoder", choices=("bge-m3", "e5-large"), default="bge-m3")
     parser.add_argument("--palabras", type=int, default=200)
     parser.add_argument("--solapamiento", type=int, default=2)
-    parser.add_argument("--batch-size", type=int, default=32)
+    parser.add_argument("--max-casillas", type=int, default=8192)
     return parser
 
 
@@ -124,7 +124,7 @@ def main(argv: list[str] | None = None) -> int:
     args = construir_parser().parse_args(argv)
     construir_base(
         args.corpus, args.salida, args.errores_parseo, args.errores_indexacion,
-        args.encoder, args.palabras, args.solapamiento, args.batch_size,
+        args.encoder, args.palabras, args.solapamiento, args.max_casillas,
     )
     return 0
 

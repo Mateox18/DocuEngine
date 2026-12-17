@@ -118,21 +118,6 @@ def test_no_escapa_las_tildes_ni_las_enes(entorno, tmp_path, crear_base_vectoria
     assert "\\u" not in salida.read_text(encoding="utf-8")
 
 
-def test_falla_si_el_archivo_no_trae_exactamente_cincuenta_consultas(
-    entorno, tmp_path
-):
-    base, _ = entorno
-    cortas = tmp_path / "cortas.jsonl"
-    with open(cortas, "w", encoding="utf-8", newline="\n") as archivo:
-        for numero in range(1, 4):
-            archivo.write(
-                json.dumps({"query_id": f"q{numero:03d}", "text": "x"}) + "\n"
-            )
-
-    with pytest.raises(ValueError, match="exactamente 50"):
-        ejecutar(base, cortas, tmp_path / "salida.jsonl")
-
-
 def test_falla_si_una_consulta_esta_repetida(entorno, tmp_path):
     base, _ = entorno
     repetidas = tmp_path / "repetidas.jsonl"

@@ -51,7 +51,7 @@ def oracionador(block: Block) -> list[str]:
 
         return seg.segment(text)
 
-def agrupador(ora: list[str], lim: int, over: int ) -> list[list[str]]:
+def agrupador(ora: list[tuple], lim: int, over: int ) -> list[list[tuple]]:
     """Agrupa oraciones en bloques de como maximo `lim` palabras.
 
     `over` es cuantas oraciones del grupo anterior se repiten al inicio del
@@ -65,7 +65,7 @@ def agrupador(ora: list[str], lim: int, over: int ) -> list[list[str]]:
     act = []
     pal = 0
 
-    for sen in ora:
+    for pag, sen in ora:
         cant = len(sen.split())
 
         # Una oración OCR sin puntuación puede superar el límite completo.
@@ -76,7 +76,7 @@ def agrupador(ora: list[str], lim: int, over: int ) -> list[list[str]]:
                 grup.append(act)
                 act = []
                 pal = 0
-            grup.extend([[_parte] for _parte in _partir_por_palabras(sen, lim)])
+            grup.extend([[(pag, _parte)] for _parte in _partir_por_palabras(sen, lim)])
             continue
 
         if act and cant + pal > lim:
@@ -85,8 +85,8 @@ def agrupador(ora: list[str], lim: int, over: int ) -> list[list[str]]:
                 act = []
             else:
                 act = act[-over:]
-            pal = sum(len(o.split()) for o in act)
-        act.append(sen)
+            pal = sum(len(o.split()) for _pag ,o in act)
+        act.append((pag, sen))
         pal += cant
 
 
@@ -125,7 +125,7 @@ def agrupar_por_seccion(bloques: list[Block]) -> list[list[Block]]:
 
     return grupos
 #TODO priorizar fragmentacion por tokens para evitar chunks demasiado grandes debido a la jerarquia del documento
-#TODO al fragmentar por tokens mejorar overlap y referencias a la ancla para evitar perdida de semantica
+#TODO al fragmentar por tokens mejorar overlap para evitar perdida de semantica
 def fragmentar_documento(doc: ParsedDocument, lim: int, over: int, id_inicial: int = 0) -> list[Chunk]:
     """Convierte un documento parseado y limpio en su lista de Chunk.
 
@@ -142,9 +142,11 @@ def fragmentar_documento(doc: ParsedDocument, lim: int, over: int, id_inicial: i
     for grup in agrupar_por_seccion(doc.bloques_activos()):
         ora = []
         for blo in grup:
-            ora.extend(oracionador(blo))
+            for orac in oracionador(blo):
+                temp = (blo.ancla.get("pagina"), orac)
+                ora.append(temp)
         for part in agrupador(ora, lim, over):
-            unasola = " ".join(o.strip() for o in part)
+            unasola = " ".join(o.strip() for _pag, o in part)
 
             chunks.append(
                 Chunk(
@@ -154,7 +156,7 @@ def fragmentar_documento(doc: ParsedDocument, lim: int, over: int, id_inicial: i
                     texto = unasola,
                     fuente = doc.fuente,
                     seccion_path = grup[0].seccion_path,
-                    pagina = grup[0].ancla.get("pagina"),
+                    pagina = part[0][0],
                     tipo_bloque_origen = grup[0].tipo,
                     formato = doc.formato,
                     chunk_id = f"{doc.doc_id}-chunk-{indice:04d}",

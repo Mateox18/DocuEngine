@@ -122,7 +122,7 @@ errores_indexacion.jsonl
 | `--encoder` | `bge-m3` | `bge-m3` o `e5-large`. |
 | `--palabras` | `200` | Máximo aproximado de palabras por fragmento. |
 | `--solapamiento` | `2` | Oraciones compartidas entre chunks consecutivos. |
-| `--batch-size` | `32` | Textos vectorizados por lote; redúcelo si falta memoria. |
+| `--max-casillas` | `8192` | Tamaño máximo de cada lote al vectorizar, medido en casillas: chunks del lote × tokens del chunk más largo. Los lotes se arman con chunks de largo parecido; un chunk que solo ya supera el límite va en un lote aparte. Redúcelo si falta memoria. |
 | `--errores-parseo` | `./errores_parseo.jsonl` | Ruta de errores de parseo. |
 | `--errores-indexacion` | `./errores_indexacion.jsonl` | Ruta de errores de embeddings. |
 
