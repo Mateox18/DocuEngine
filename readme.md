@@ -47,7 +47,10 @@ python -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
+python -m pip install -e .
 ```
+
+El último comando instala el paquete `docuengine` (el código de `src/`) en modo editable: los scripts de `scripts/` lo importan, y los cambios en `src/` se ven sin reinstalar.
 
 En Windows, activa el entorno con:
 
@@ -61,14 +64,40 @@ Para instalar las dependencias de desarrollo:
 python -m pip install -r requirements-dev.txt
 ```
 
+## Estructura del repositorio
+
+```text
+DocuEngine/
+├── src/docuengine/      código del paquete (se importa como `docuengine`)
+│   ├── parser/          lectura de cada formato y limpieza del texto
+│   ├── chunker/         división en fragmentos
+│   ├── encoder/         embeddings e índice FAISS
+│   └── retrieval/       búsqueda, fusión y armado de resultados
+├── scripts/             puntos de entrada que se ejecutan desde la terminal
+│   ├── main.py          construye el índice (fase de indexación)
+│   ├── generador.py     responde consultas (fase de consulta)
+│   └── evaluar.py       mide la calidad de los resultados
+├── api/                 API HTTP (en construcción)
+├── tests/               pruebas automáticas (pytest)
+├── docs/                documentación y pendientes
+├── data/                datos locales; git lo ignora salvo data/README.md
+│   ├── corpus/          documentos de entrada
+│   ├── consultas.jsonl  preguntas, opcionalmente con la respuesta esperada
+│   └── salidas/         todo lo que genera el pipeline; se puede borrar
+├── pyproject.toml       metadatos del paquete y configuración de pytest
+└── requirements*.txt    dependencias con versiones fijas
+```
+
+La regla es separar lo que se escribe a mano de lo que se genera: todo lo que está en `data/salidas/` se reconstruye corriendo los scripts.
+
 ## Uso rápido
 
 ### 1. Preparar el corpus
 
-El corpus puede tener subcarpetas libres. DocuEngine las recorre en orden alfabético:
+Por defecto el corpus se lee de `data/corpus/`. Puede tener subcarpetas libres; DocuEngine las recorre en orden alfabético:
 
 ```text
-mi_corpus/
+data/corpus/
 ├── informes/
 │   ├── informe_orbital.pdf
 │   └── capacidades.md
@@ -83,48 +112,42 @@ El nombre exacto del archivo se conserva como `fuente` en la metadata. No incluy
 Este comando parsea, limpia, fragmenta e indexa el corpus con `bge-m3`:
 
 ```bash
-python main.py \
-  --corpus ./mi_corpus \
-  --salida ./base_vectorial \
-  --encoder bge-m3
+python scripts/main.py --encoder bge-m3
 ```
 
 Para añadir el índice de `e5-large` a la misma base, ejecuta nuevamente:
 
 ```bash
-python main.py \
-  --corpus ./mi_corpus \
-  --salida ./base_vectorial \
-  --encoder e5-large
+python scripts/main.py --encoder e5-large
 ```
 
-Los artefactos resultantes son:
+Los artefactos resultantes quedan en `data/salidas/`:
 
 ```text
-base_vectorial/
-├── encoder_bge-m3/
-│   ├── index.faiss
-│   └── metadata.jsonl
-└── encoder_e5-large/
-    ├── index.faiss
-    └── metadata.jsonl
-
-errores_parseo.jsonl
-errores_indexacion.jsonl
+data/salidas/
+├── base_vectorial/
+│   ├── encoder_bge-m3/
+│   │   ├── index.faiss
+│   │   └── metadata.jsonl
+│   └── encoder_e5-large/
+│       ├── index.faiss
+│       └── metadata.jsonl
+├── errores_parseo.jsonl
+└── errores_indexacion.jsonl
 ```
 
 `errores_parseo.jsonl` registra archivos que no pudieron parsearse o limpiarse. `errores_indexacion.jsonl` registra chunks sin embedding. Ambos se escriben aunque no haya fallos, en cuyo caso quedan vacíos.
 
 | Opción | Valor por defecto | Descripción |
 | --- | ---: | --- |
-| `--corpus` | `./docs` | Directorio de documentos. |
-| `--salida` | `./base_vectorial` | Directorio para los índices. |
+| `--corpus` | `./data/corpus` | Directorio de documentos. |
+| `--salida` | `./data/salidas/base_vectorial` | Directorio para los índices. |
 | `--encoder` | `bge-m3` | `bge-m3` o `e5-large`. |
 | `--palabras` | `200` | Máximo aproximado de palabras por fragmento. |
 | `--solapamiento` | `2` | Oraciones compartidas entre chunks consecutivos. |
 | `--max-casillas` | `8192` | Tamaño máximo de cada lote al vectorizar, medido en casillas: chunks del lote × tokens del chunk más largo. Los lotes se arman con chunks de largo parecido; un chunk que solo ya supera el límite va en un lote aparte. Redúcelo si falta memoria. |
-| `--errores-parseo` | `./errores_parseo.jsonl` | Ruta de errores de parseo. |
-| `--errores-indexacion` | `./errores_indexacion.jsonl` | Ruta de errores de embeddings. |
+| `--errores-parseo` | `./data/salidas/errores_parseo.jsonl` | Ruta de errores de parseo. |
+| `--errores-indexacion` | `./data/salidas/errores_indexacion.jsonl` | Ruta de errores de embeddings. |
 
 Cada ejecución crea un índice para un único encoder. No mezcles índices producidos con corpus, IDs, configuración de chunks o encoders distintos.
 
@@ -134,7 +157,7 @@ El generador recibe JSONL: un objeto JSON por línea. Acepta lotes de cualquier
 tamaño; cada consulta debe tener un ID con formato `q` seguido de tres dígitos y
 texto no vacío.
 
-`consultas.jsonl`:
+`data/consultas.jsonl`:
 
 ```json
 {"query_id":"q001","text":"¿Qué capacidades estratégicas se mencionan?"}
@@ -148,25 +171,40 @@ Añade tantas consultas como necesites. Los IDs no se repiten y se ordenan antes
 Con una base vectorial y consultas válidas:
 
 ```bash
-python generador.py \
-  --consultas ./consultas.jsonl \
-  --base ./base_vectorial \
-  --salida ./resultados.jsonl \
-  --fusion rrf
+python scripts/generador.py --consultas data/consultas.jsonl
 ```
 
-Por defecto se recuperan 100 vecinos por encoder. Si el pool no alcanza para completar la salida, se amplía de manera determinista.
+Los resultados quedan en `data/salidas/resultados.jsonl`. Por defecto se recuperan 100 vecinos por encoder. Si el pool no alcanza para completar la salida, se amplía de manera determinista.
 
 | Opción | Valor por defecto | Descripción |
 | --- | ---: | --- |
 | `--consultas` | requerida | JSONL con una o más consultas. |
-| `--base` | `./base_vectorial` | Directorio con `encoder_<nombre>/`. |
-| `--salida` | `./resultados.jsonl` | Archivo JSONL de resultados. |
+| `--base` | `./data/salidas/base_vectorial` | Directorio con `encoder_<nombre>/`. |
+| `--salida` | `./data/salidas/resultados.jsonl` | Archivo JSONL de resultados. |
 | `--k_busqueda` | `100` | Vecinos iniciales por encoder. |
 | `--fusion` | `rrf` | `rrf` o `combsum`. |
 | `--estricto` / `--no-estricto` | `--estricto` | Detenerse o descartar resultados inválidos. |
 
 El modo estricto es recomendado: si una consulta no cumple el esquema, el proceso termina sin escribir una salida parcial.
+
+### 5. Evaluar la recuperación
+
+Si a una consulta le agregas la clave `esperado` con el nombre exacto del archivo que debería salir (o una lista, si hay varios válidos), puedes medir qué tan bien busca el sistema. `generador.py` ignora esa clave, así que se usa el mismo archivo:
+
+```json
+{"query_id":"q001","text":"¿Qué es un embedding?","esperado":"Embedings.md"}
+```
+
+```bash
+python scripts/evaluar.py --consultas data/consultas.jsonl
+```
+
+El script muestra, por consulta, en qué posición salió el archivo esperado, y calcula:
+
+- **Recall@k**: fracción de consultas en las que el archivo esperado aparece entre los primeros `k` resultados.
+- **MRR**: promedio de `1/posición` del primer acierto; premia que salga más arriba.
+
+Para comparar dos configuraciones (otro encoder, otro tamaño de fragmento), reconstruye el índice y evalúa con las mismas consultas.
 
 ## Contrato de salida
 
@@ -225,4 +263,4 @@ Las pruebas están en `tests/` y usan fixtures sintéticos. Cuando el entorno es
 pytest
 ```
 
-La documentación de arquitectura, contrato de datos, operación y contribución se añadirá progresivamente. Por ahora, `main.py`, `generador.py`, `lib/` y `retrieval/` son la referencia operativa del proyecto.
+La documentación de arquitectura, contrato de datos, operación y contribución se añadirá progresivamente. Por ahora, el código de `src/docuengine/` y los scripts de `scripts/` son la referencia operativa del proyecto. Los pendientes están en [`docs/retrieval-pendiente.md`](docs/retrieval-pendiente.md).

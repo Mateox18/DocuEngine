@@ -13,9 +13,9 @@ import socket
 
 import pytest
 
-from lib.parser import ParsedDocument
-from lib.parser.parsers import ParserError
-from lib.parser.parsers.html_parser import Extraccion, HtmlParser
+from docuengine.parser import ParsedDocument
+from docuengine.parser.parsers import ParserError
+from docuengine.parser.parsers.html_parser import Extraccion, HtmlParser
 
 from conftest import RELLENO, Escribir, PaginaHtml
 

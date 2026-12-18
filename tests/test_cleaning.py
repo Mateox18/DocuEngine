@@ -1,18 +1,18 @@
 """Pruebas de la capa comun de limpieza."""
 
-from lib.parser.cleaning.boilerplate import detectar_repetidos, eliminar_repetidos
-from lib.parser.cleaning import calcular_hash, deduplicar_documentos
-from lib.parser.cleaning import unir_palabras_cortadas
-from lib.parser.cleaning.language import detectar_idioma, idioma_dominante
-from lib.parser.cleaning.normalize import (
+from docuengine.parser.cleaning.boilerplate import detectar_repetidos, eliminar_repetidos
+from docuengine.parser.cleaning import calcular_hash, deduplicar_documentos
+from docuengine.parser.cleaning import unir_palabras_cortadas
+from docuengine.parser.cleaning.language import detectar_idioma, idioma_dominante
+from docuengine.parser.cleaning.normalize import (
     colapsar_espacios,
     normalizar_unicode,
     quitar_invisibles,
     reparar_mojibake,
 )
-from lib.parser.cleaning.pipeline import limpiar_documento
-from lib.parser.cleaning.quality import evaluar_bloque
-from lib.parser import Block, ParsedDocument
+from docuengine.parser.cleaning.pipeline import limpiar_documento
+from docuengine.parser.cleaning.quality import evaluar_bloque
+from docuengine.parser import Block, ParsedDocument
 
 
 def documento(*bloques: Block, doc_id: str = "d1") -> ParsedDocument:

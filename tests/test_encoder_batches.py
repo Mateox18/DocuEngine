@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from lib.chunker.models import Chunk
-from lib.encoder.enc import generar_batches, vectorizar
+from docuengine.chunker.models import Chunk
+from docuengine.encoder.enc import generar_batches, vectorizar
 
 
 def chunk_con_tokens(id_: int, num_tokens: int) -> Chunk:

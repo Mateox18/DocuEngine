@@ -8,8 +8,8 @@ import logging
 import pytest
 
 from conftest import chunk_falso, vector_unitario
-from retrieval.errores import IndiceInvalido
-from retrieval.index_store import IndexStore
+from docuengine.retrieval.errores import IndiceInvalido
+from docuengine.retrieval.index_store import IndexStore
 
 ENCODER = "bge-m3"
 
@@ -147,7 +147,7 @@ def test_busca_en_todos_los_encoders_en_orden_estable(
     store = IndexStore(crear_base_vectorial(registros))
 
     monkeypatch.setattr(
-        "retrieval.index_store.codificar_consulta",
+        "docuengine.retrieval.index_store.codificar_consulta",
         lambda texto, encoder_nombre: vector_unitario(1),
     )
 

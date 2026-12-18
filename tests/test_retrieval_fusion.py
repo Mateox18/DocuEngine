@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from retrieval.fusion import K0_RRF, fusionar
+from docuengine.retrieval.fusion import K0_RRF, fusionar
 
 
 def recuperado(id_: int, score: float = 0.5, doc_id: str = "doc-a") -> dict[str, Any]:

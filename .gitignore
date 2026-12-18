@@ -1,5 +1,6 @@
 # Python bytecode y cachés de herramientas
 __pycache__/
+*.egg-info/
 *.py[cod]
 .pytest_cache/
 .mypy_cache/
@@ -25,15 +26,11 @@ ENV/
 .DS_Store
 Thumbs.db
 
-# Documentacion local
-/docs/
-
-# Artefactos locales del pipeline (pueden contener rutas, corpus o texto extraído)
-/base_vectorial/
-/errores_parseo.jsonl
-/errores_indexacion.jsonl
-/resultados.jsonl
-/data/*.jsonl
+# Datos locales: corpus, consultas y todo lo que genera el pipeline. Pueden
+# contener documentos privados, así que no se suben. Solo se versiona la
+# explicación de la carpeta.
+/data/*
+!/data/README.md
 
 # Variables de entorno locales
 .env

@@ -6,10 +6,10 @@ from datetime import datetime
 
 import pytest
 
-from lib.parser import ParsedDocument
-from lib.parser.parsers import tabular_parser
-from lib.parser.parsers import ParserError
-from lib.parser.parsers.tabular_parser import TabularParser
+from docuengine.parser import ParsedDocument
+from docuengine.parser.parsers import tabular_parser
+from docuengine.parser.parsers import ParserError
+from docuengine.parser.parsers.tabular_parser import TabularParser
 
 from conftest import EscribirBytes, LibroExcel
 

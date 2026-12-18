@@ -6,8 +6,8 @@ from typing import Any
 
 import pytest
 
-from retrieval.aggregation import agregar_a_documentos
-from retrieval.errores import PoolInsuficiente
+from docuengine.retrieval.aggregation import agregar_a_documentos
+from docuengine.retrieval.errores import PoolInsuficiente
 
 
 def fusionado(id_: int, doc_id: str, score: float) -> dict[str, Any]:

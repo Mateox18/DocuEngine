@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from lib.parser import (
+from docuengine.parser import (
     FORMATOS_PLIEGO,
     SCHEMA_VERSION,
     Block,

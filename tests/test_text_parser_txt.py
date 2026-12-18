@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from lib.parser import ParsedDocument
-from lib.parser.parsers.text_parser import TextParser
+from docuengine.parser import ParsedDocument
+from docuengine.parser.parsers.text_parser import TextParser
 
 from conftest import Escribir
 

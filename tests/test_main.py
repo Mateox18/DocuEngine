@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from lib.parser import main
+from docuengine.parser import main
 
 F1 = "F1_IA_y_Capacidades_Estrategicas"
 F2 = "F2_Seguridad_Entorno_Espacial"
@@ -95,7 +95,7 @@ def test_fallo_de_limpieza_se_aisla_por_archivo(tmp_path: Path, monkeypatch) -> 
         raise RuntimeError("limpieza rota")
 
     monkeypatch.setattr(
-        "lib.parser.cleaning.pipeline.limpiar_documento", limpieza_rota
+        "docuengine.parser.cleaning.pipeline.limpiar_documento", limpieza_rota
     )
 
     resultados = list(main.procesar_archivos(raiz))

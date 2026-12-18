@@ -6,8 +6,8 @@ from typing import Any
 
 import pytest
 
-from retrieval.errores import PoolInsuficiente
-from retrieval.fragment_builder import NUM_FRAGMENTOS, construir_fragmentos
+from docuengine.retrieval.errores import PoolInsuficiente
+from docuengine.retrieval.fragment_builder import NUM_FRAGMENTOS, construir_fragmentos
 
 
 def palabras(desde: int, hasta: int) -> str:

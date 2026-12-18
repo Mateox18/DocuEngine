@@ -5,8 +5,8 @@ Antes los tomaba del primer bloque de la seccion, el mismo para todos sus chunks
 
 from __future__ import annotations
 
-from lib.chunker.fragmentador import fragmentar_documento
-from lib.parser.models import Block, ParsedDocument
+from docuengine.chunker.fragmentador import fragmentar_documento
+from docuengine.parser.models import Block, ParsedDocument
 
 SECCION = ["Capitulo 2: El agua"]
 

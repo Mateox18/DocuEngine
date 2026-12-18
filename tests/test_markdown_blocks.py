@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from lib.parser import Block, TipoBloque
-from lib.parser.parsers.markdown_blocks import (
+from docuengine.parser import Block, TipoBloque
+from docuengine.parser.parsers.markdown_blocks import (
     extraer_front_matter,
     parsear_markdown,
 )
-from lib.parser.parsers import Pila
+from docuengine.parser.parsers import Pila
 
 
 def _lineas(texto: str) -> list[str]:

@@ -1,17 +1,27 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "docuengine"
 version = "0.1.0"
-description = "Capa de ingesta (parseo y limpieza)"
-# Sin [build-system]: el proyecto no se empaqueta ni se instala. `requires-python`
-# esta aqui para documentar que en Python <=3.9 la carpeta `parser` colisionaria
-# con el modulo homonimo de la stdlib, eliminado en 3.10.
+description = "Recuperación semántica de documentos heterogéneos: parseo, chunking, embeddings y búsqueda"
 requires-python = ">=3.11"
+# Las dependencias viven en requirements.txt (versiones fijas para reproducir el
+# entorno). Este archivo solo declara el paquete para poder instalarlo con
+# `pip install -e .`: así `import docuengine` funciona desde scripts/ y api/,
+# que no están dentro de src/.
+
+[tool.setuptools.packages.find]
+# Layout src/: el código importable vive en src/docuengine. Que no esté en la
+# raíz evita importar por accidente la copia local en vez de la instalada.
+where = ["src"]
 
 [tool.pytest.ini_options]
 minversion = "8.0"
-# Ancla el rootdir en la raiz del repo y pone "." en sys.path, para que
-# `import lib.parser` resuelva tambien con `pytest` a secas.
-pythonpath = ["."]
+# src: para que `import docuengine` resuelva aunque el paquete no esté instalado.
+# scripts: los tests de generador.py lo importan como módulo.
+pythonpath = ["src", "scripts"]
 testpaths = ["tests"]
 addopts = "-q --strict-markers"
 markers = [

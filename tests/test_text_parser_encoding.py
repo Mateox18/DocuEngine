@@ -6,8 +6,8 @@ import logging
 
 import pytest
 
-from lib.parser.parsers import ParserError
-from lib.parser.parsers.text_parser import TextParser
+from docuengine.parser.parsers import ParserError
+from docuengine.parser.parsers.text_parser import TextParser
 
 from conftest import Escribir
 

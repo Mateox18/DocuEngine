@@ -10,7 +10,7 @@ import pytest
 
 import generador
 from conftest import chunk_falso, vector_unitario
-from retrieval.schema import validar_resultado
+from docuengine.retrieval.schema import validar_resultado
 
 NUM_CHUNKS = 30
 NUM_DOCS = 5
@@ -37,7 +37,7 @@ def entorno(tmp_path: Path, crear_base_vectorial, monkeypatch) -> tuple[Path, Pa
     base = crear_base_vectorial(registros)
 
     monkeypatch.setattr(
-        "retrieval.index_store.codificar_consulta", codificador_falso
+        "docuengine.retrieval.index_store.codificar_consulta", codificador_falso
     )
 
     consultas = tmp_path / "consultas.jsonl"

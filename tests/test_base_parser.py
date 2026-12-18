@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from lib.parser import ErrorParseo, ParsedDocument
-from lib.parser.parsers import BaseParser, ParserError
+from docuengine.parser import ErrorParseo, ParsedDocument
+from docuengine.parser.parsers import BaseParser, ParserError
 
 from conftest import Escribir
 

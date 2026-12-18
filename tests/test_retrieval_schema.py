@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from retrieval.schema import LIMITE_PALABRAS, validar_resultado
+from docuengine.retrieval.schema import LIMITE_PALABRAS, validar_resultado
 
 
 def resultado_valido(**cambios: Any) -> dict[str, Any]:
